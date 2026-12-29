@@ -263,7 +263,7 @@ local function showSort(header)
             G_reader_settings:readSetting("clouddrive_sort",{})[server.type]={collate=mode,descending=reverse}
             G_reader_settings:flush()
         end
-        browser:sortItemTable(nil,browser.paths[#browser.paths])
+        browser:sortItemTable(nil,browser.paths[#browser.paths].url)
         browser:switchItemTable(nil,browser.item_table,1)
     end
     for _,option in ipairs{{"strcoll",T("按名称")},{"natural",T("按名称（自然顺序）")},
@@ -355,7 +355,8 @@ end
 function DirectoryHeader:buildTrail(width,height)
     local browser=self.browser
     local trail=Horizontal:new{align="center",allow_mirroring=false}
-    for index,url in ipairs(browser.paths) do
+    for index,entry in ipairs(browser.paths) do
+        local url=entry.url
         local active=index<#browser.paths
         local label=browser:directoryPath(url)
         if index>1 then label=label:match("([^/]+)/?$") or label end
@@ -364,7 +365,10 @@ function DirectoryHeader:buildTrail(width,height)
             text_font_size=22,text_font_bold=false,avoid_text_truncation=false,
             max_width=width,height=height,bordersize=0,padding=0,
             enabled=active,show_parent=browser,
-            callback=function() browser:openCloudServer(url) end}
+            callback=function()
+                table.insert(browser.paths,{url=url})
+                browser:openCloudServer(url)
+            end}
         table.insert(self.crumbs,crumb)
         table.insert(trail,crumb)
     end
@@ -475,6 +479,10 @@ function Views.attach(browser,iconDir)
         local title=browser.title_bar
         if title.browser==browser then return end
         title.subtitle=nil
+        title.title_top_padding=nil
+        title.button_padding=nil
+        title.left_icon_size_ratio=nil
+        title.right_icon_size_ratio=nil
         title.bottom_v_padding=nil
         title.with_bottom_line=true
         title:clear()
@@ -504,7 +512,7 @@ function Views.attach(browser,iconDir)
         local dialog
         local buttons={}
         local provider=self.provider
-        local url=self.paths[#self.paths]
+        local url=self.paths[#self.paths].url
         local function add(text,action)
             table.insert(buttons,{{text=text,callback=function()
                 UI:close(dialog)

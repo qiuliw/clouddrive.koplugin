@@ -72,8 +72,6 @@ function Page:build()
     self.dimen = Geom:new{ w = w, h = h }
     local title = TitleBar:new{
         width = w, title = T("云盘"), fullscreen = true, with_bottom_line = true,
-        title_top_padding = Screen:scaleBySize(6), button_padding = Screen:scaleBySize(5),
-        left_icon_size_ratio = 1, right_icon_size_ratio = 1,
         left_icon = "plus", left_icon_tap_callback = function() self:bindAccounts() end,
         close_callback = function() self:onClose() end, show_parent = self,
     }

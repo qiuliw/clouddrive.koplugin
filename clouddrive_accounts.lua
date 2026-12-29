@@ -118,11 +118,10 @@ function Actions:browser(single, session)
             end
             if subtitle then
                 local paths=browser.paths
-                local current=paths[#paths]
-                -- The stock browser appends the target once its listing succeeds.
+                local current=paths[#paths].url
                 -- A jump to an ancestor should leave only that branch in history.
                 for index=1,#paths-1 do
-                    if paths[index]==current then
+                    if paths[index].url==current then
                         for later=#paths,index+1,-1 do paths[later]=nil end
                         break
                     end
