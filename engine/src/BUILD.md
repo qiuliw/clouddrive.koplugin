@@ -1,6 +1,6 @@
-# Rebuilding the macOS helpers
+# Building the helpers
 
-Use a disposable build directory on an Apple Silicon Mac with Go 1.27 and Xcode command-line tools. Start in a copy of this src directory. The helpers are separate executables. The plugin calls them with literal arguments, never as a shell command. No account or login file is needed to build.
+Use a disposable build directory with Go 1.26+. Start in a copy of this `src` directory. The helpers are separate pure-Go (`CGO_ENABLED=0`) executables that can be cross-compiled for any supported platform (`darwin`/`linux`, `amd64`/`arm64`/`arm`). The plugin calls them with literal arguments, never as a shell command. No account or login file is needed to build.
 
 ## Baidu client
 

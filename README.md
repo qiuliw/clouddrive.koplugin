@@ -23,7 +23,7 @@ KOReader 多网盘插件，支持百度网盘、坚果云、Google Drive、OneDr
    - **Android / Linux ARM64**（文石 BOOX 等）：`clouddrive.koplugin-linux-arm64.zip`
    - **Kobo / Kindle / Linux ARMv7**：`clouddrive.koplugin-linux-armv7.zip`
    - **Linux x86_64**：`clouddrive.koplugin-linux-x86_64.zip`
-2. 将解压后的 `clouddrive.koplugin` 放入 KOReader 的 `plugins/` 目录（macOS 为 `~/Library/Application Support/koreader/plugins/`）。
+2. 将解压后的 `clouddrive.koplugin` 放入 KOReader 的 `plugins/` 目录。
 3. 完全退出并重启 KOReader。
 
 > 开发者如需从源码自行构建，请参阅 [engine/src/BUILD.md](engine/src/BUILD.md)。
