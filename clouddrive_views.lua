@@ -17,6 +17,7 @@ local Icon = require("ui/widget/iconwidget")
 local Overlap = require("ui/widget/overlapgroup")
 local Progress = require("ui/widget/progresswidget")
 local RenderImage = require("ui/renderimage")
+local RenderText = require("ui/rendertext")
 local Scrollable = require("ui/widget/container/scrollablecontainer")
 local Text = require("ui/widget/textwidget")
 local TextBox = require("ui/widget/textboxwidget")
@@ -69,13 +70,17 @@ local function shortenFilename(name,fits)
     return table.concat(chars,"",1,low)..tail
 end
 
+local function textWidth(text,face,bold)
+    return RenderText:sizeUtf8Text(0,nil,face,text,true,bold).x
+end
+
 local function formatFilename(label)
     local multiline=label.lines_per_page~=nil
     if multiline and not label.line_with_ellipsis then return end
     if not multiline and not label:isTruncated() then return end
     local function fits(text)
         if not multiline then
-            return Text.getTextWidth(text,label.face,label.bold)<=label.max_width
+            return textWidth(text,label.face,label.bold)<=label.max_width
         end
         local probe=TextBox:new{text=text,width=label.width,face=label.face,
             line_height=label.line_height,bold=label.bold}
@@ -112,9 +117,9 @@ local function balanceTitle(label,isFile)
         if not splitsWord and not openingPunctuation[before] and not closingPunctuation[after] then
             local left=table.concat(chars,"",1,index):gsub("%s+$","")
             local right=table.concat(chars,"",index+1):gsub("^%s+","")
-            local leftWidth=Text.getTextWidth(left,label.face,label.bold)
+            local leftWidth=textWidth(left,label.face,label.bold)
             if leftWidth>label.width then break end
-            local rightWidth=Text.getTextWidth(right,label.face,label.bold)
+            local rightWidth=textWidth(right,label.face,label.bold)
             if right~="" and leftWidth>=rightWidth then
                 label:setText(left.."\n"..right)
                 if #label.vertical_string_list~=2 then label:setText(original) end
