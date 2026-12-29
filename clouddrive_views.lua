@@ -216,7 +216,7 @@ local function tile(browser,item,width,height,gap)
     local coverWidth=math.min(scale(107),nameWidth)
     local coverHeight=math.max(scale(36),math.min(math.floor(coverWidth*1.08),height-nameHeight-scale(9)))
     local title=TextBox:new{text=name,width=nameWidth,height=nameHeight,face=face,line_height=0.18,
-        bold=false,height_overflow_show_ellipsis=true}
+        alignment="center",bold=false,height_overflow_show_ellipsis=true}
     if item.is_file and keepSuffix() then formatFilename(title) end
     balanceTitle(title,item.is_file)
     local stack=Vertical:new{align="center",
