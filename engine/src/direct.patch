@@ -1,0 +1,46 @@
+--- a/requester/http_client.go
++++ b/requester/http_client.go
+@@ -1,11 +1,14 @@
++// CloudDrive: require a trusted TLS connection to Baidu service domains.
+ package requester
+ 
+ import (
+ 	"crypto/tls"
++	"errors"
+ 	"io"
+ 	"net/http"
+ 	"net/http/cookiejar"
+ 	"net/url"
++	"strings"
+ 	"sync"
+ 	"time"
+ )
+@@ -15,6 +18,11 @@
+ }
+ 
+ func (ts transportSelector) RoundTrip(req *http.Request) (*http.Response, error) {
++	host := strings.ToLower(req.URL.Hostname())
++	if req.URL.Scheme != "https" || req.URL.User != nil || (req.URL.Port() != "" && req.URL.Port() != "443") ||
++		!(strings.HasSuffix(host, ".baidu.com") || strings.HasSuffix(host, ".baidupcs.com") || strings.HasSuffix(host, ".bcebos.com") || strings.HasSuffix(host, ".baidubce.com")) {
++		return nil, errors.New("CloudDrive: destination not allowed")
++	}
+ 	return ts.h.currentTransport().RoundTrip(req)
+ }
+ 
+@@ -127,7 +135,7 @@
+ 			DialContext: dialContext,
+ 			// DialTLS:     h.dialTLSFunc(),
+ 			TLSClientConfig: &tls.Config{
+-				InsecureSkipVerify: !h.https,
++				InsecureSkipVerify: false,
+ 			},
+ 			TLSHandshakeTimeout:   20 * time.Second,
+ 			DisableKeepAlives:     false,
+@@ -179,6 +187,7 @@
+ func (h *HTTPClient) SetHTTPSecure(verify bool) {
+ 	h.mu.Lock()
+ 	defer h.mu.Unlock()
++	verify = true
+ 	h.https = verify
+ 	wasNil := h.transport == nil
+ 	h.lazyInitLocked()

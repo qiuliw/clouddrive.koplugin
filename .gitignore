@@ -1,0 +1,7 @@
+.DS_Store
+dist/
+*.zip
+
+# Prebuilt helper binaries (build with scripts/build-engine.sh or download from Releases)
+engine/clouddrive-drives
+engine/clouddrive-pan
