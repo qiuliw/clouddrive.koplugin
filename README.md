@@ -1,6 +1,6 @@
 # clouddrive.koplugin
 
-KOReader 多网盘插件，支持百度网盘、坚果云、Google Drive、OneDrive、Dropbox 与 WebDAV，提供后台下载与文件上传，与内置「云存储」互不干扰。
+KOReader 多网盘插件，支持百度网盘、坚果云、Google Drive、OneDrive、Dropbox 与 WebDAV。
 
 | 网盘入口 | 书架视图 |
 | :---: | :---: |
