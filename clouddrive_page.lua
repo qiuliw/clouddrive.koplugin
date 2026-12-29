@@ -18,6 +18,7 @@ local UI = require("ui/uimanager")
 local Vertical = require("ui/widget/verticalgroup")
 local VGap = require("ui/widget/verticalspan")
 local Actions = require("clouddrive_accounts")
+local T = require("clouddrive_i18n")
 local floor, min, max = math.floor, math.min, math.max
 
 local Page = FocusManager:extend{ name = "clouddrive_home", covers_fullscreen = true }
@@ -70,7 +71,7 @@ function Page:build()
     local function px(x) return max(1, floor(scale*x + 0.5)) end
     self.dimen = Geom:new{ w = w, h = h }
     local title = TitleBar:new{
-        width = w, title = "云盘", fullscreen = true, with_bottom_line = true,
+        width = w, title = T("云盘"), fullscreen = true, with_bottom_line = true,
         title_top_padding = Screen:scaleBySize(6), button_padding = Screen:scaleBySize(5),
         left_icon_size_ratio = 1, right_icon_size_ratio = 1,
         left_icon = "plus", left_icon_tap_callback = function() self:bindAccounts() end,
@@ -78,13 +79,13 @@ function Page:build()
     }
     local fw = floor(w/2)
     local manage = Button:new{
-        text = "账号管理  ("..self:accountCount()..")",
+        text = T("账号管理  (%d)", self:accountCount()),
         bordersize = 0, width = fw, height = px(56), padding = 0,
         text_font_size = 18, text_font_bold = false, show_parent = self,
         callback = function() self:manage() end,
     }
     local downloads = Button:new{
-        text = "下载目录", bordersize = 0, width = w-fw, height = px(56), padding = 0,
+        text = T("下载目录"), bordersize = 0, width = w-fw, height = px(56), padding = 0,
         text_font_size = 18, text_font_bold = false, show_parent = self,
         callback = function() self:openLibrary() end,
     }

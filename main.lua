@@ -29,7 +29,7 @@ function Plugin:open()
     end)
     if ok then return UIManager:show(page) end
     log.warn("CloudDrive:",page)
-    UIManager:show(Info:new{text="无法打开网盘。请检查插件安装和 KOReader 数据目录权限。"})
+    UIManager:show(Info:new{text=require("clouddrive_i18n")("无法打开网盘。请检查插件安装和 KOReader 数据目录权限。")})
 end
 
 function Plugin:onFlushSettings()

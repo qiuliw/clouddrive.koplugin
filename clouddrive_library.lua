@@ -10,6 +10,7 @@ local Registry = require("document/documentregistry")
 local UI = require("ui/uimanager")
 local util = require("util")
 local uuid = require("random").uuid
+local T = require("clouddrive_i18n")
 
 local Library = {}
 local index
@@ -32,7 +33,7 @@ end
 function Library.chooseHomeFolder(onChosen)
     local start=Library.root() or FileManagerUtil.getDefaultDir() or os.getenv("HOME") or "/"
     UI:show(require("ui/widget/pathchooser"):new{
-        title="设置下载目录",
+        title=T("设置下载目录"),
         select_file=false,
         select_directory=true,
         show_files=false,
@@ -40,11 +41,11 @@ function Library.chooseHomeFolder(onChosen)
         onConfirm=function(path)
             local resolved=type(path)=="string" and ffiUtil.realpath(path) or nil
             if not resolved or lfs.attributes(resolved,"mode")~="directory" then
-                return message("所选目录无效。")
+                return message(T("所选目录无效。"))
             end
             G_reader_settings:saveSetting("home_dir",resolved)
             if G_reader_settings.flush then G_reader_settings:flush() end
-            message("已设置下载目录：\n"..resolved)
+            message(T("已设置下载目录：\n%s",resolved))
             if onChosen then onChosen(resolved) end
         end,
     })
@@ -52,8 +53,8 @@ end
 
 function Library.promptHomeFolder(onChosen)
     UI:show(require("ui/widget/confirmbox"):new{
-        text="尚未设置下载目录，是否现在设置？",
-        ok_text="设置目录",
+        text=T("尚未设置下载目录，是否现在设置？"),
+        ok_text=T("设置目录"),
         ok_callback=function()
             Library.chooseHomeFolder(onChosen)
         end,
@@ -86,7 +87,7 @@ end
 
 function Library.accountLabel(server)
     local account=type(server.clouddrive_account)=="table" and server.clouddrive_account or {}
-    local label=cleanPart(account.name) or cleanPart(server.username) or cleanPart(server.name) or "网盘"
+    local label=cleanPart(account.name) or cleanPart(server.username) or cleanPart(server.name) or T("网盘")
     return util.fixUtf8(label:sub(1,120),""), account
 end
 
@@ -123,7 +124,7 @@ local function shareTitle(item,record,transfer)
         item.clouddrive_mandatory=item.mandatory
         item.clouddrive_checked=true
     end
-    item.mandatory=record and "已下载" or (transfer and transfer.label) or item.clouddrive_mandatory
+    item.mandatory=record and T("已下载") or (transfer and transfer.label) or item.clouddrive_mandatory
 end
 
 local function itemKey(account,item)
@@ -209,7 +210,7 @@ local function finish(task,record)
         if task.cancelled then
             transfers[task.id]=nil
         else
-            task.label,task.failed="下载失败",true
+            task.label,task.failed=T("下载失败"),true
             task.fraction,task.indeterminate=nil,nil
         end
         return
@@ -258,7 +259,7 @@ local function advance(task)
         return true,true
     end
     local bytes=current:progress() or 0
-    local label="下载中"
+    local label=T("下载中")
     local previousStep=task.indeterminate
     if task.expected and task.expected>0 then
         local percent=math.min(99,math.floor(bytes*100/task.expected))
@@ -294,7 +295,7 @@ local function pump()
             if ok then task.worker=worker end
         end
         if task.worker then
-            task.label,task.started="下载中",os.time()
+            task.label,task.started=T("下载中"),os.time()
             task.deadline=task.started+1800
             if task.expected and task.expected>0 then
                 task.fraction=0
@@ -322,7 +323,7 @@ function Library.cancel(item)
     local task=item.clouddrive_transfer
     if not task or task.failed then return false end
     task.cancelled=true
-    task.label="正在取消"
+    task.label=T("正在取消")
     task.fraction,task.indeterminate=nil,nil
     redraw()
     schedule(0,pump)
@@ -345,11 +346,11 @@ function Library.download(page,browser,item,selected)
         if Registry:hasProvider(existing.path) then
             return FileManagerUtil.openFile(page.manager.ui,existing.path,function() browser:onClose() end,true)
         end
-        return message("已下载\n"..existing.path)
+        return message(T("已下载\n%s",existing.path))
     end
     if lfs.symlinkattributes(dir,"mode")~="directory" then
         if lfs.symlinkattributes(dir) or not lfs.mkdir(dir) then
-            return message("无法在下载目录创建网盘账号文件夹。")
+            return message(T("无法在下载目录创建网盘账号文件夹。"))
         end
     end
     local id=dir.."\31"..key
@@ -358,7 +359,7 @@ function Library.download(page,browser,item,selected)
     local provider,url=browser.provider,item.url
     local connection={address=server.address,username=server.username,password=server.password}
     local task={id=id,key=key,dir=dir,root=root,page=page,staging=staging,name=name,provider=provider.type,
-        expected=tonumber(item.filesize),label="排队中",start=function()
+        expected=tonumber(item.filesize),label=T("排队中"),start=function()
             if provider.startDownload then return provider.startDownload(url) end
             return Job.background(function()
                 provider.base=connection

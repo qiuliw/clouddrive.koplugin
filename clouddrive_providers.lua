@@ -11,6 +11,7 @@ local Job = require("clouddrive_process")
 local JSON = require("json")
 local util = require("util")
 local lfs = require("libs/libkoreader-lfs")
+local T = require("clouddrive_i18n")
 local Drive = {connected=Job.connected,supported=Job.supported}
 
 local function message(text) UI:show(Info:new{text=text}) end
@@ -132,29 +133,29 @@ local function session(page,slot,first,account)
 end
 
 local function unavailable()
-    message("无法启动网盘组件。请确认使用 Apple 芯片 Mac，并完整安装了插件。")
+    message(T("无法启动网盘组件。请确认下载了对应当前平台的插件包。"))
 end
 local function canAuthorize(slot)
     if not require("clouddrive_library").hasDownloads("clouddrive_"..slot.id) then return true end
-    message("这个网盘还有下载任务。请等待完成，或长按正在下载的文件取消。")
+    message(T("这个网盘还有下载任务。请等待完成，或长按正在下载的文件取消。"))
     return false
 end
 local function retry(page,slot,text)
-    UI:show(Confirm:new{text=text,ok_text=slot.id=="baidu" and "重新扫码" or "重新授权",
+    UI:show(Confirm:new{text=text,ok_text=slot.id=="baidu" and T("重新扫码") or T("重新授权"),
         ok_callback=function() Drive.login(page,slot) end})
 end
 function Drive.open(page,slot)
     if not Job.supported(page,slot.id) then return unavailable() end
     if Network:willRerunWhenConnected(function() Drive.open(page,slot) end) then return end
-    local busy=Info:new{text="正在读取"..slot.name.."…"}
+    local busy=Info:new{text=T("正在读取%s…",slot.name)}
     UI:show(busy)
     UI:forceRePaint()
     local first,code,account=list(page,slot,"",true)
     UI:close(busy)
     if not first then
         if code==1 then return unavailable() end
-        return retry(page,slot,code==4 and "登录状态失效，请重新登录。"
-            or "无法读取"..slot.name.."。请检查网络，或重新授权。")
+        return retry(page,slot,code==4 and T("登录状态失效，请重新登录。")
+            or T("无法读取%s。请检查网络，或重新授权。",slot.name))
     end
     page.session=session(page,slot,first,account)
     page:refresh()
@@ -168,7 +169,7 @@ local function chooseConfig(onConfirm)
         if lfs.attributes(localConfig,"mode")=="directory" then directory=localConfig end
     end
     UI:show(require("ui/widget/pathchooser"):new{
-        title="选择已授权的 rclone 配置",
+        title=T("选择已授权的 rclone 配置"),
         select_file=true,select_directory=false,path=directory,
         file_filter=function(name) return name:lower():match("%.conf$") end,
         onConfirm=onConfirm,
@@ -188,14 +189,14 @@ function Drive.importProfile(page,slot)
         job:finish()
         local ok,names=pcall(JSON.decode,raw or "")
         if not ok or type(names)~="table" or #names==0 then
-            return message("配置中找不到已授权的 "..slot.name.."。请选择未加密的 rclone 配置。")
+            return message(T("配置中找不到已授权的 %s。请选择未加密的 rclone 配置。",slot.name))
         end
         local function import(name)
             local transfer=Job.start(page,slot.id,"import",file,name)
             if not transfer then return unavailable() end
             local result=transfer:wait(10)
             transfer:finish()
-            if result~=0 then return message("无法导入此授权配置。") end
+            if result~=0 then return message(T("无法导入此授权配置。")) end
             page:refresh()
             return Drive.open(page,slot)
         end
@@ -205,7 +206,7 @@ function Drive.importProfile(page,slot)
         for _,name in ipairs(names) do
             table.insert(items,{text=name,callback=function() UI:close(menu) import(name) end})
         end
-        menu=require("ui/widget/menu"):new{title=slot.name.." · 选择账号",item_table=items,is_popout=false}
+        menu=require("ui/widget/menu"):new{title=T("%s · 选择账号",slot.name),item_table=items,is_popout=false}
         UI:show(menu)
     end)
 end
@@ -213,7 +214,7 @@ end
 local function chooseGoogleClient(page,slot)
     local directory=require("apps/filemanager/filemanagerutil").getHomeFolder()
     UI:show(require("ui/widget/pathchooser"):new{
-        title="Google Drive · 选择桌面 OAuth 客户端 JSON",
+        title=T("Google Drive · 选择桌面 OAuth 客户端 JSON"),
         select_file=true,select_directory=false,path=directory,
         file_filter=function(name) return name:lower():match("%.json$") end,
         onConfirm=function(file) Drive.login(page,slot,file) end,
@@ -229,13 +230,13 @@ function Drive.importGoogle(page,slot)
         directory=home.."/.config/gcloud"
     end
     UI:show(require("ui/widget/pathchooser"):new{
-        title="Google Drive · 选择授权 JSON",
+        title=T("Google Drive · 选择授权 JSON"),
         select_file=true,select_directory=false,path=directory,
         file_filter=function(name) return name:lower():match("%.json$") end,
         onConfirm=function(file)
             local job=Job.start(page,slot.id,"import_google",file)
             if not job then return unavailable() end
-            local working=Info:new{text="正在验证 Google Drive 授权…"}
+            local working=Info:new{text=T("正在验证 Google Drive 授权…")}
             UI:show(working)
             UI:forceRePaint()
             local code=job:wait(40)
@@ -245,9 +246,9 @@ function Drive.importGoogle(page,slot)
                 page:refresh()
                 return Drive.open(page,slot)
             end
-            if code==12 then return message("请选择已完成 Google 授权的 authorized_user JSON，例如 application_default_credentials.json。OAuth 客户端配置 JSON 需要先完成授权。") end
-            if code==4 then return message("Google 授权无效，或缺少 Google Drive 文件读取权限。") end
-            return message("无法验证 Google Drive 授权。请检查网络与本机目录权限。")
+            if code==12 then return message(T("请选择已完成 Google 授权的 authorized_user JSON，例如 application_default_credentials.json。OAuth 客户端配置 JSON 需要先完成授权。")) end
+            if code==4 then return message(T("Google 授权无效，或缺少 Google Drive 文件读取权限。")) end
+            return message(T("无法验证 Google Drive 授权。请检查网络与本机目录权限。"))
         end,
     })
 end
@@ -257,19 +258,19 @@ local function chooseMicrosoftApp(page,slot)
     local function submit()
         local id=util.trim(dialog:getInputText())
         if #id~=36 or not id:match("^[%da-fA-F%-]+$") then
-            return message("请输入 Microsoft Entra 应用的客户端 ID。")
+            return message(T("请输入 Microsoft Entra 应用的客户端 ID。"))
         end
         UI:close(dialog)
         Drive.login(page,slot,id)
     end
     dialog=require("ui/widget/inputdialog"):new{
-        title="OneDrive · 应用客户端 ID",
-        description="使用已在 Microsoft Entra 注册的桌面应用，回调地址为 https://login.microsoftonline.com/common/oauth2/nativeclient。",
-        input_hint="应用（客户端）ID",
+        title=T("OneDrive · 应用客户端 ID"),
+        description=T("使用已在 Microsoft Entra 注册的桌面应用，回调地址为 https://login.microsoftonline.com/common/oauth2/nativeclient。"),
+        input_hint=T("应用（客户端）ID"),
         buttons={
-            {{text="导入已授权配置",callback=function() UI:close(dialog) Drive.importProfile(page,slot) end}},
-            {{text="取消",id="close",callback=function() UI:close(dialog) end},
-             {text="继续",is_enter_default=true,callback=submit}},
+            {{text=T("导入已授权配置"),callback=function() UI:close(dialog) Drive.importProfile(page,slot) end}},
+            {{text=T("取消"),id="close",callback=function() UI:close(dialog) end},
+             {text=T("继续"),is_enter_default=true,callback=submit}},
         },
     }
     UI:show(dialog)
@@ -289,25 +290,18 @@ function Drive.login(page,slot,clientID)
     UI:show(require("clouddrive_login"):new{slot=slot,job=job,owner=page,complete=function(code)
         page:refresh()
         if code==0 and Job.connected(slot.id) then return Drive.open(page,slot) end
-        local text=slot.id=="baidu" and "二维码已过期、取消或无法连接百度。请检查网络后重试。"
-            or "未完成"..slot.name.."授权。请检查网络后重试。"
+        local text=slot.id=="baidu" and T("二维码已过期、取消或无法连接百度。请检查网络后重试。")
+            or T("未完成%s授权。请检查网络后重试。",slot.name)
         if slot.id=="google" and code==12 then
             if not clientID then return chooseGoogleClient(page,slot) end
-            return UI:show(Confirm:new{text="请选择 Google Cloud 中下载的「桌面应用」OAuth 客户端 JSON。",
-                ok_text="重新选择",ok_callback=function() chooseGoogleClient(page,slot) end})
+            return UI:show(Confirm:new{text=T("请选择 Google Cloud 中下载的「桌面应用」OAuth 客户端 JSON。"),
+                ok_text=T("重新选择"),ok_callback=function() chooseGoogleClient(page,slot) end})
         end
         if slot.id=="onedrive" then
-            text="未完成 OneDrive 授权。请检查 Microsoft Entra 的客户端 ID 和桌面回调地址。"
-            if code==10 then text="请在 KOReader 主窗口打开 OneDrive 授权面板。" end
+            text=T("未完成 OneDrive 授权。请检查 Microsoft Entra 的客户端 ID 和桌面回调地址。")
         end
-        if slot.id=="dropbox" and code==3 then text="Dropbox 授权未完成或授权码已过期，请重新扫码。" end
-        if slot.id=="nutstore" then
-            text="坚果云登录未完成。请检查网络和坚果云登录面板。"
-            if code==10 then text="请在 KOReader 主窗口打开坚果云登录。此功能需要 macOS 14 或更新版本。" end
-            if code==11 then text="坚果云返回了无法识别的账号数据，请稍后重试。" end
-            if code==7 then return end
-        end
-        if code==2 then text="无法在本机安全保存登录状态，请检查数据目录权限和可用空间。" end
+        if slot.id=="dropbox" and code==3 then text=T("Dropbox 授权未完成或授权码已过期，请重新扫码。") end
+        if code==2 then text=T("无法在本机安全保存登录状态，请检查数据目录权限和可用空间。") end
         retry(page,slot,text)
     end})
 end
@@ -318,30 +312,30 @@ function Drive.manage(page,slot)
         table.insert(rows,{{text=text,callback=function() UI:close(dialog) fn() end}})
     end
     if slot.id=="google" then
-        add("在 Google 网页授权",function() Drive.login(page,slot) end)
+        add(T("在 Google 网页授权"),function() Drive.login(page,slot) end)
         if Job.connected(slot.id) then
-            add("更换 Google OAuth 客户端",function() chooseGoogleClient(page,slot) end)
+            add(T("更换 Google OAuth 客户端"),function() chooseGoogleClient(page,slot) end)
         end
-        add("导入 Google Drive 授权",function() Drive.importGoogle(page,slot) end)
+        add(T("导入 Google Drive 授权"),function() Drive.importGoogle(page,slot) end)
     else
-        local loginLabel=(slot.id=="baidu" or slot.id=="dropbox") and "扫码授权" or "重新授权"
+        local loginLabel=(slot.id=="baidu" or slot.id=="dropbox") and T("扫码授权") or T("重新授权")
         add(loginLabel,function() Drive.login(page,slot) end)
         if slot.id=="onedrive" then
-            add("导入已授权配置",function() Drive.importProfile(page,slot) end)
+            add(T("导入已授权配置"),function() Drive.importProfile(page,slot) end)
         end
     end
     if Job.connected(slot.id) then
-        add("退出本机登录",function()
+        add(T("退出本机登录"),function()
             if not canAuthorize(slot) then return end
-            UI:show(Confirm:new{text="清除这台设备上的"..slot.name.."登录状态？已下载的文件会保留。",
-                ok_text="退出登录",ok_callback=function()
+            UI:show(Confirm:new{text=T("清除这台设备上的%s登录状态？已下载的文件会保留。",slot.name),
+                ok_text=T("退出登录"),ok_callback=function()
                     local job=Job.start(page,slot.id,"logout")
                     if not job then return unavailable() end
                     local code=job:wait(12)
                     job:finish()
                     page.session=nil
                     page:refresh()
-                    if code~=0 then message("无法清除登录状态，请关闭网盘窗口后重试。") end
+                    if code~=0 then message(T("无法清除登录状态，请关闭网盘窗口后重试。")) end
                 end})
         end)
     end

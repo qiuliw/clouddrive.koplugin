@@ -1,3 +1,5 @@
+**中文** | [English](README.en.md)
+
 # clouddrive.koplugin
 
 KOReader 多网盘插件，支持百度网盘、坚果云、Google Drive、OneDrive、Dropbox 与 WebDAV。

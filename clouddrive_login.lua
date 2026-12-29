@@ -19,6 +19,7 @@ local HGap = require("ui/widget/horizontalspan")
 local Vertical = require("ui/widget/verticalgroup")
 local Gap = require("ui/widget/verticalspan")
 local lfs = require("libs/libkoreader-lfs")
+local T = require("clouddrive_i18n")
 
 local Login = Focus:extend{ name="clouddrive_login", modal=true, covers_fullscreen=true }
 function Login:init()
@@ -93,12 +94,12 @@ function Login:enterCode()
     end
     local isOneDrive=self.slot.id=="onedrive"
     dialog=Input:new{
-        title=isOneDrive and "OneDrive 回调链接" or "Dropbox 一次性授权码",
-        input_hint=isOneDrive and "粘贴授权后浏览器跳转的完整链接" or "输入手机上显示的授权码",
+        title=isOneDrive and T("OneDrive 回调链接") or T("Dropbox 一次性授权码"),
+        input_hint=isOneDrive and T("粘贴授权后浏览器跳转的完整链接") or T("输入手机上显示的授权码"),
         text_type=isOneDrive and "text" or "password",
         buttons={{
-            {text="取消",id="close",callback=function() self.codeDialog=nil UI:close(dialog) end},
-            {text="确认",is_enter_default=true,callback=submit},
+            {text=T("取消"),id="close",callback=function() self.codeDialog=nil UI:close(dialog) end},
+            {text=T("确认"),is_enter_default=true,callback=submit},
         }}}
     self.codeDialog=dialog
     UI:show(dialog)
@@ -126,32 +127,32 @@ function Login:build()
     local qrSize=math.min(px(290), math.floor(h*0.47))
     if self.qr then
         add(Image:new{file=self.qr,file_do_cache=false,width=qrSize,height=qrSize,scale_factor=0},20)
-        add(label("请用百度网盘 App 扫码并确认",19,true),14)
+        add(label(T("请用百度网盘 App 扫码并确认"),19,true),14)
     elseif (dropbox or onedrive) and self.authorization and not self.submitted then
         local qr=QR:new{text=self.authorization,width=qrSize,height=qrSize}
         add(Frame:new{background=BB.COLOR_WHITE,bordersize=0,padding=px(15),qr},20)
         if dropbox then
-            add(label("用手机扫码授权 Dropbox",19,true),12)
-            add(label("授权后，把手机显示的一次性授权码填回来",15,false),8)
+            add(label(T("用手机扫码授权 Dropbox"),19,true),12)
+            add(label(T("授权后，把手机显示的一次性授权码填回来"),15,false),8)
         else
-            add(label("扫码或在浏览器授权 OneDrive",19,true),12)
-            add(label("授权后，把跳转后的完整回调链接填回来",15,false),8)
+            add(label(T("扫码或在浏览器授权 OneDrive"),19,true),12)
+            add(label(T("授权后，把跳转后的完整回调链接填回来"),15,false),8)
         end
     else
-        local status="正在准备授权…"
-        if baidu then status="正在获取二维码…" end
-        if self.slot.id=="google" and self.authorization then status="请在浏览器中完成 Google 授权" end
-        if self.submitted then status="正在确认授权…" end
+        local status=T("正在准备授权…")
+        if baidu then status=T("正在获取二维码…") end
+        if self.slot.id=="google" and self.authorization then status=T("请在浏览器中完成 Google 授权") end
+        if self.submitted then status=T("正在确认授权…") end
         add(label(status,19,true),42)
     end
-    local cancel=Button:new{text="取消",width=px(140),radius=px(10),show_parent=self,
+    local cancel=Button:new{text=T("取消"),width=px(140),radius=px(10),show_parent=self,
         callback=function() self:onClose() end}
     if (dropbox or onedrive) and self.authorization and not self.submitted then
-        local enter=Button:new{text=onedrive and "输入回调链接" or "输入授权码",
+        local enter=Button:new{text=onedrive and T("输入回调链接") or T("输入授权码"),
             width=px(150),radius=px(10),show_parent=self,
             callback=function() self:enterCode() end}
         if onedrive and Device.canOpenLink and Device:canOpenLink() then
-            local browser=Button:new{text="打开浏览器",width=px(140),radius=px(10),show_parent=self,
+            local browser=Button:new{text=T("打开浏览器"),width=px(140),radius=px(10),show_parent=self,
                 callback=function() Device:openLink(self.authorization) end}
             add(Horizontal:new{cancel,HGap:new{width=px(10)},browser,HGap:new{width=px(10)},enter},30)
             self.layout={{cancel,browser,enter}}

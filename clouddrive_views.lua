@@ -24,6 +24,7 @@ local UI = require("ui/uimanager")
 local Vertical = require("ui/widget/verticalgroup")
 local VGap = require("ui/widget/verticalspan")
 local util = require("util")
+local T = require("clouddrive_i18n")
 
 local Views = {}
 local setting = "clouddrive_directory_view"
@@ -265,20 +266,20 @@ local function showSort(header)
         browser:sortItemTable(nil,browser.paths[#browser.paths])
         browser:switchItemTable(nil,browser.item_table,1)
     end
-    for _,option in ipairs{{"strcoll","按名称"},{"natural","按名称（自然顺序）"},
-        {"size","按大小"},{"date","按修改时间"},{"type","按文件类型"}} do
+    for _,option in ipairs{{"strcoll",T("按名称")},{"natural",T("按名称（自然顺序）")},
+        {"size",T("按大小")},{"date",T("按修改时间")},{"type",T("按文件类型")}} do
         local mode,label=option[1],option[2]
         table.insert(buttons,{{text=choiceLabel(label,browser.collate==mode),
             callback=function() choose(mode,descending) end}})
     end
     table.insert(buttons,{})
     table.insert(buttons,{
-        {text=choiceLabel("正序",not descending),
+        {text=choiceLabel(T("正序"),not descending),
             callback=function() choose(browser.collate,false) end},
-        {text=choiceLabel("倒序",descending),
+        {text=choiceLabel(T("倒序"),descending),
             callback=function() choose(browser.collate,true) end},
     })
-    dialog=ButtonDialog:new{title="排序",title_align="center",width_factor=0.82,buttons=buttons,
+    dialog=ButtonDialog:new{title=T("排序"),title_align="center",width_factor=0.82,buttons=buttons,
         onCloseWidget=function(widget)
             ButtonDialog.onCloseWidget(widget)
             header:setSortOpen(false)
@@ -296,9 +297,9 @@ local function showFilenameSetting(browser)
         if G_reader_settings.flush then G_reader_settings:flush() end
         browser:updateItems()
     end
-    dialog=ButtonDialog:new{title="文件名缩略",title_align="center",width_factor=0.82,buttons={
-        {{text=choiceLabel("保留后缀",keep),callback=function() choose(true) end}},
-        {{text=choiceLabel("按长度截断",not keep),callback=function() choose(false) end}},
+    dialog=ButtonDialog:new{title=T("文件名缩略"),title_align="center",width_factor=0.82,buttons={
+        {{text=choiceLabel(T("保留后缀"),keep),callback=function() choose(true) end}},
+        {{text=choiceLabel(T("按长度截断"),not keep),callback=function() choose(false) end}},
     }}
     UI:show(dialog)
 end
@@ -425,9 +426,9 @@ function DirectoryHeader:setSubTitle(path)
     self.grid,self.list,self.sort=nil,nil,nil
     self.crumbs={}
     if showViews then
-        self.sort=toolbarButton("sort","排序",function() showSort(self) end)
-        self.grid=toolbarButton("view-grid","书架",function() choose("grid") end,true)
-        self.list=toolbarButton("view-list","列表",function() choose("list") end,true)
+        self.sort=toolbarButton("sort",T("排序"),function() showSort(self) end)
+        self.grid=toolbarButton("view-grid",T("书架"),function() choose("grid") end,true)
+        self.list=toolbarButton("view-list",T("列表"),function() choose("list") end,true)
         pathWidth=pathWidth-3*buttonWidth-3*spacing
         setToolbarState(self.sort,self.sortOpen)
         self:markView()
@@ -511,21 +512,21 @@ function Views.attach(browser,iconDir)
             end}})
         end
         if provider.uploadFile then
-            add("上传文件",function() self:showFileUploadDialog(url) end)
+            add(T("上传文件"),function() self:showFileUploadDialog(url) end)
             if self._manager.ui.selected_files then
-                add("上传选中的文件",function() self:showSelectedFilesUploadDialog(url) end)
+                add(T("上传选中的文件"),function() self:showSelectedFilesUploadDialog(url) end)
             end
         end
-        if provider.createFolder then add("新建文件夹",function() self:showFolderCreateDialog(url) end) end
-        if provider.info then add("信息",provider.info) end
-        add("设置下载目录",function()
+        if provider.createFolder then add(T("新建文件夹"),function() self:showFolderCreateDialog(url) end) end
+        if provider.info then add(T("信息"),provider.info) end
+        add(T("设置下载目录"),function()
             require("clouddrive_library").chooseHomeFolder(function()
                 if self.item_table then require("clouddrive_library").decorate(self,self.item_table) end
                 self:updateItems()
             end)
         end)
-        add("文件名缩略",function() showFilenameSetting(self) end)
-        dialog=ButtonDialog:new{title="目录",title_align="center",width_factor=0.82,buttons=buttons}
+        add(T("文件名缩略"),function() showFilenameSetting(self) end)
+        dialog=ButtonDialog:new{title=T("目录"),title_align="center",width_factor=0.82,buttons=buttons}
         UI:show(dialog)
     end
 

@@ -9,6 +9,7 @@ local Screen = require("device").screen
 local Library = require("clouddrive_library")
 local Drive = require("clouddrive_providers")
 local Buttons = require("ui/widget/buttondialog")
+local T = require("clouddrive_i18n")
 local Actions = {}
 local drives = {
     {"dropbox", "Dropbox"},
@@ -24,7 +25,7 @@ function Actions:getSlots()
     local slots = {}
     for _, row in ipairs(drives) do
         local id = row[1]
-        local slot = { id=id, name=row[2], accounts={}, direct=(id~="webdav" and id~="nutstore") }
+        local slot = { id=id, name=T(row[2]), accounts={}, direct=(id~="webdav" and id~="nutstore") }
         if slot.direct then slot.connected=Drive.connected(id) end
         if not slot.direct then
             for i,server in ipairs(self.manager.servers) do
@@ -113,7 +114,7 @@ function Actions:browser(single, session)
         local server=browser.server_idx and browser.servers[browser.server_idx]
         if server and #browser.paths>0 then
             if title and server.type=="webdav" then
-                title = server.clouddrive_slot=="nutstore" and "坚果云" or "WebDAV"
+                title = server.clouddrive_slot=="nutstore" and T("坚果云") or "WebDAV"
             end
             if subtitle then
                 local paths=browser.paths
@@ -200,8 +201,8 @@ function Actions:bindAccounts()
             add(slot.name,function() self:addSlot(slot) end)
         end
     end
-    if #rows==0 then return message("当前没有可添加的连接。") end
-    dialog=Buttons:new{title="绑定账号",title_align="center",width_factor=0.82,buttons=rows}
+    if #rows==0 then return message(T("当前没有可添加的连接。")) end
+    dialog=Buttons:new{title=T("绑定账号"),title_align="center",width_factor=0.82,buttons=rows}
     UI:show(dialog)
 end
 
@@ -221,15 +222,15 @@ function Actions:manage(onlyWebDAV)
     for i,account in ipairs(self.manager.servers) do
         local isNut = account.clouddrive_slot=="nutstore"
         if not onlyWebDAV or (onlyWebDAV=="nutstore" and isNut) or (onlyWebDAV==true and not isNut) then
-            local prefix = isNut and "坚果云 · " or "WebDAV · "
+            local prefix = isNut and (T("坚果云").." · ") or "WebDAV · "
             table.insert(rows,{{text=prefix..account.name,callback=function()
                 UI:close(dialog)
                 self:manageWebDAV(i)
             end}})
         end
     end
-    if #rows==0 then return message("暂无已绑定的账号。") end
-    local heading = onlyWebDAV=="nutstore" and "坚果云" or (onlyWebDAV and "WebDAV" or "账号管理")
+    if #rows==0 then return message(T("暂无已绑定的账号。")) end
+    local heading = onlyWebDAV=="nutstore" and T("坚果云") or (onlyWebDAV and "WebDAV" or T("账号管理"))
     dialog=Buttons:new{title=heading,
         title_align="center",width_factor=0.82,buttons=rows}
     UI:show(dialog)
@@ -239,7 +240,7 @@ function Actions:manageWebDAV(index)
     local account=self.manager.servers[index]
     local dialog
     dialog=Buttons:new{title=account.name,title_align="center",width_factor=0.82,buttons={
-        {{text="编辑连接",callback=function()
+        {{text=T("编辑连接"),callback=function()
             UI:close(dialog)
             if account.clouddrive_slot=="nutstore" then
                 self:editNutstore(index)
@@ -247,10 +248,10 @@ function Actions:manageWebDAV(index)
                 self:editWebDAV(index)
             end
         end}},
-        {{text="移除连接",callback=function()
+        {{text=T("移除连接"),callback=function()
             UI:close(dialog)
-            UI:show(Confirm:new{text="移除 WebDAV 连接「"..account.name.."」？",
-                ok_text="移除",ok_callback=function()
+            UI:show(Confirm:new{text=T("移除连接「%s」？",account.name),
+                ok_text=T("移除"),ok_callback=function()
                     table.remove(self.manager.servers,index)
                     self.manager:flush()
                     self:refresh()
@@ -267,7 +268,7 @@ function Actions:editWebDAV(index)
         local fields=dialog:getFields()
         local address=fields[2]:match("^%s*(.-)%s*$")
         if not address:match("^https?://[^/%s]+") then
-            return message("请输入以 https:// 或 http:// 开头的 WebDAV 地址。")
+            return message(T("请输入以 https:// 或 http:// 开头的 WebDAV 地址。"))
         end
         local name=fields[1]:match("^%s*(.-)%s*$")
         account.name=name~="" and name or address:match("^https?://([^/]+)")
@@ -279,17 +280,17 @@ function Actions:editWebDAV(index)
         self.manager:flush()
         self:refresh()
     end
-    dialog=MultiInput:new{title=index and "编辑 WebDAV" or "WebDAV",
+    dialog=MultiInput:new{title=index and T("编辑 WebDAV") or "WebDAV",
         width=math.floor(math.min(Screen:getWidth(),Screen:getHeight())*0.82),
         fields={
-            {text=account.name,hint="连接名称"},
-            {text=account.address,hint="WebDAV 地址"},
-            {text=account.username,hint="用户名"},
-            {text=account.password,hint="密码",text_type="password"},
-            {text=account.url,hint="起始目录（可选）"},
+            {text=account.name,hint=T("连接名称")},
+            {text=account.address,hint=T("WebDAV 地址")},
+            {text=account.username,hint=T("用户名")},
+            {text=account.password,hint=T("密码"),text_type="password"},
+            {text=account.url,hint=T("起始目录（可选）")},
         },
-        buttons={{{text="取消",id="close",callback=function() UI:close(dialog) end},
-            {text="保存",callback=save}}},
+        buttons={{{text=T("取消"),id="close",callback=function() UI:close(dialog) end},
+            {text=T("保存"),callback=save}}},
     }
     UI:show(dialog)
     dialog:onShowKeyboard()
@@ -307,7 +308,7 @@ function Actions:editNutstore(index)
         local user=fields[1]:match("^%s*(.-)%s*$")
         local pass=fields[2]
         if user=="" or pass=="" then
-            return message("请填写坚果云邮箱与应用密码。")
+            return message(T("请填写坚果云邮箱与应用密码。"))
         end
         account.address="https://dav.jianguoyun.com/dav/"
         account.clouddrive_slot="nutstore"
@@ -320,15 +321,15 @@ function Actions:editNutstore(index)
         self.manager:flush()
         self:refresh()
     end
-    dialog=MultiInput:new{title=index and "编辑坚果云" or "坚果云",
+    dialog=MultiInput:new{title=index and T("编辑坚果云") or T("坚果云"),
         width=math.floor(math.min(Screen:getWidth(),Screen:getHeight())*0.82),
         fields={
-            {text=account.username,hint="坚果云邮箱"},
-            {text=account.password,hint="应用密码（网页端安全选项生成）",text_type="password"},
-            {text=account.url,hint="起始目录（可选）"},
+            {text=account.username,hint=T("坚果云邮箱")},
+            {text=account.password,hint=T("应用密码（网页端安全选项生成）"),text_type="password"},
+            {text=account.url,hint=T("起始目录（可选）")},
         },
-        buttons={{{text="取消",id="close",callback=function() UI:close(dialog) end},
-            {text="保存",callback=save}}},
+        buttons={{{text=T("取消"),id="close",callback=function() UI:close(dialog) end},
+            {text=T("保存"),callback=save}}},
     }
     UI:show(dialog)
     dialog:onShowKeyboard()
@@ -390,7 +391,7 @@ function Actions:addSlot(slot)
         if slot.id=="nutstore" then return self:editNutstore() end
         return self:editWebDAV()
     end
-    message("请先启用 KOReader 的 WebDAV 服务。")
+    message(T("请先启用 KOReader 的 WebDAV 服务。"))
 end
 
 function Actions:selectDirectSlot(slot)
