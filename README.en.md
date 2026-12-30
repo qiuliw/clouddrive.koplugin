@@ -22,7 +22,8 @@ Multi-cloud drive plugin for KOReader supporting Baidu Netdisk, Nutstore, Google
 1. Download the package for your platform from [Releases](../../releases) and unzip it:
    - **macOS (Apple Silicon)**: `clouddrive.koplugin-macos-arm64.zip`
    - **macOS (Intel)**: `clouddrive.koplugin-macos-x86_64.zip`
-   - **Android / Linux ARM64** (BOOX, etc.): `clouddrive.koplugin-linux-arm64.zip`
+   - **Android (phones / BOOX, etc.)**: `clouddrive.koplugin-android-arm64.zip`
+   - **Linux ARM64**: `clouddrive.koplugin-linux-arm64.zip`
    - **Kobo / Kindle / Linux ARMv7**: `clouddrive.koplugin-linux-armv7.zip`
    - **Linux x86_64**: `clouddrive.koplugin-linux-x86_64.zip`
 2. Copy the extracted `clouddrive.koplugin` folder into KOReader's `plugins/` directory.

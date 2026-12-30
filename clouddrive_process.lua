@@ -22,26 +22,24 @@ if supported then
                         const char *const [], const char *const []);
     ]]
 end
+local function programName(id)
+    return id == "baidu" and "clouddrive-pan" or "clouddrive-drives"
+end
 local function exe(page, id)
-    local program = id == "baidu" and "clouddrive-pan" or "clouddrive-drives"
-    return page.icon_dir:gsub("/icons$","").."/engine/"..program
+    return page.icon_dir:gsub("/icons$","").."/engine/"..programName(id)
 end
 local function prepareExe(page, id)
     local src = exe(page, id)
     if not isAndroid then return src end
     local srcAttr = lfs.attributes(src)
     if not srcAttr or srcAttr.mode ~= "file" then return end
-    local program = id == "baidu" and "clouddrive-pan" or "clouddrive-drives"
-    local dir = lfs.currentdir() .. "/.clouddrive-bin"
-    if lfs.attributes(dir, "mode") ~= "directory" then
-        lfs.mkdir(dir)
-    end
-    local dst = dir .. "/" .. program
+    local dir = lfs.currentdir().."/.clouddrive-bin"
+    lfs.mkdir(dir)
+    local dst = dir.."/"..programName(id)
     local dstAttr = lfs.attributes(dst)
     if not dstAttr or dstAttr.mode ~= "file" or dstAttr.size ~= srcAttr.size
         or (dstAttr.modification or 0) < (srcAttr.modification or 0) then
-        local tmp = dst .. ".tmp"
-        os.remove(tmp)
+        local tmp = dst.."."..uuid()..".tmp"
         if ffiUtil.copyFile(src, tmp) then
             os.remove(tmp)
             return
@@ -51,8 +49,9 @@ local function prepareExe(page, id)
             os.remove(tmp)
             return
         end
+    else
+        C.chmod(dst, 448) -- 0700
     end
-    C.chmod(dst, 448) -- 0700
     return dst
 end
 local function root(id)
@@ -82,10 +81,6 @@ function Job.start(page, id, action, path, remote)
                  "PATH="..(isAndroid and "/system/bin:/system/xbin:/usr/bin:/bin" or "/usr/bin:/bin:/usr/sbin:/sbin"),
                  "LANG=zh_CN.UTF-8",
                  "RCLONE_CONFIG="..base.."/rclone.conf"}
-    if isAndroid then
-        table.insert(env, "ANDROID_ROOT="..(os.getenv("ANDROID_ROOT") or "/system"))
-        table.insert(env, "SSL_CERT_DIR=/apex/com.android.conscrypt/cacerts:/system/etc/security/cacerts")
-    end
     local pid = ffi.new("int[1]")
     local status, writer
     local args,environment=strings(argv),strings(env)

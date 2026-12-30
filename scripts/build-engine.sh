@@ -4,6 +4,28 @@ set -euo pipefail
 TARGET_OS="${1:-$(go env GOOS)}"
 TARGET_ARCH="${2:-$(go env GOARCH)}"
 TARGET_ARM="${3:-}"
+CGO_FLAG=0
+BUILD_CC=""
+
+if [[ "$TARGET_OS" == "android" ]]; then
+  CGO_FLAG=1
+  if [[ -n "${CC:-}" ]]; then
+    BUILD_CC="$CC"
+  else
+    NDK="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}}"
+    case "$TARGET_ARCH" in
+      arm64) TRIPLE="aarch64-linux-android21-clang" ;;
+      arm)   TRIPLE="armv7a-linux-androideabi21-clang" ;;
+      amd64) TRIPLE="x86_64-linux-android21-clang" ;;
+      *)     echo "Unsupported Android arch: $TARGET_ARCH" >&2; exit 1 ;;
+    esac
+    BUILD_CC="$(ls -1 "$NDK"/toolchains/llvm/prebuilt/*/bin/"$TRIPLE" 2>/dev/null | head -n 1 || true)"
+  fi
+  if [[ ! -x "$BUILD_CC" ]]; then
+    echo "Error: Android NDK compiler not found. Set ANDROID_NDK_HOME or CC." >&2
+    exit 1
+  fi
+fi
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SRC_DIR="$ROOT_DIR/engine/src"
@@ -28,7 +50,7 @@ cp "$TMP_DIR/src/main.go" "$TMP_DIR/src/main_test.go" "$TMP_DIR/src/pan/cmd/clou
   if [[ "$TARGET_OS" == "$(go env GOOS)" && "$TARGET_ARCH" == "$(go env GOARCH)" ]]; then
     CGO_ENABLED=0 go test -trimpath -mod=readonly ./cmd/clouddrive
   fi
-  CGO_ENABLED=0 GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH" GOARM="$TARGET_ARM" \
+  CGO_ENABLED="$CGO_FLAG" CC="$BUILD_CC" GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH" GOARM="$TARGET_ARM" \
     go build -trimpath -mod=readonly -ldflags='-s -w' -o "$OUT_DIR/clouddrive-pan" ./cmd/clouddrive
 )
 
@@ -46,7 +68,7 @@ chmod -R u+w "$TMP_DIR/src/rc-upstream"
   if [[ "$TARGET_OS" == "$(go env GOOS)" && "$TARGET_ARCH" == "$(go env GOARCH)" ]]; then
     CGO_ENABLED=0 go test -mod=readonly -trimpath .
   fi
-  CGO_ENABLED=0 GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH" GOARM="$TARGET_ARM" \
+  CGO_ENABLED="$CGO_FLAG" CC="$BUILD_CC" GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH" GOARM="$TARGET_ARM" \
     go build -mod=readonly -trimpath -ldflags='-s -w' -o "$OUT_DIR/clouddrive-drives" .
 )
 

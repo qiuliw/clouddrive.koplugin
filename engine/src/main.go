@@ -5,18 +5,16 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -38,59 +36,6 @@ type entry struct {
 	Dir   bool   `json:"dir"`
 	Size  int64  `json:"size"`
 	Mtime int64  `json:"mtime"`
-}
-
-func isAndroid() bool {
-	if os.Getenv("ANDROID_ROOT") != "" {
-		return true
-	}
-	_, err := os.Stat("/system/build.prop")
-	return err == nil
-}
-
-func initAndroidEnv() {
-	if !isAndroid() {
-		return
-	}
-	if os.Getenv("SSL_CERT_DIR") == "" {
-		var dirs []string
-		for _, dir := range []string{"/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts"} {
-			if st, err := os.Stat(dir); err == nil && st.IsDir() {
-				dirs = append(dirs, dir)
-			}
-		}
-		if len(dirs) > 0 {
-			_ = os.Setenv("SSL_CERT_DIR", strings.Join(dirs, ":"))
-		}
-	}
-	if _, err := os.Stat("/etc/resolv.conf"); err == nil {
-		return
-	}
-	var servers []string
-	for _, prop := range []string{"net.dns1", "net.dns2"} {
-		if out, err := exec.Command("/system/bin/getprop", prop).Output(); err == nil {
-			ip := strings.TrimSpace(string(out))
-			if net.ParseIP(ip) != nil {
-				servers = append(servers, net.JoinHostPort(ip, "53"))
-			}
-		}
-	}
-	servers = append(servers, "223.5.5.5:53", "119.29.29.29:53", "8.8.8.8:53", "1.1.1.1:53")
-	net.DefaultResolver = &net.Resolver{
-		PreferGo: true,
-		Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
-			d := &net.Dialer{Timeout: 5 * time.Second}
-			var lastErr error
-			for _, addr := range servers {
-				conn, err := d.DialContext(ctx, network, addr)
-				if err == nil {
-					return conn, nil
-				}
-				lastErr = err
-			}
-			return nil, lastErr
-		},
-	}
 }
 
 func regular(file string) bool {
@@ -212,7 +157,7 @@ func run(args []string) int {
 		return 2
 	}
 	st, err := os.Lstat(base)
-	if err != nil || !st.IsDir() || (!isAndroid() && st.Mode().Perm()&0077 != 0) {
+	if err != nil || !st.IsDir() || (runtime.GOOS != "android" && st.Mode().Perm()&0077 != 0) {
 		return 2
 	}
 	profile := filepath.Join(base, pcsconfig.ConfigName)
@@ -251,7 +196,7 @@ func run(args []string) int {
 		if err != nil || !regular(tmp) || pcsconfig.Config.NumLogins() == 0 {
 			return 3
 		}
-		if (!isAndroid() && os.Chmod(tmp, 0600) != nil) || os.Rename(tmp, profile) != nil {
+		if (runtime.GOOS != "android" && os.Chmod(tmp, 0600) != nil) || os.Rename(tmp, profile) != nil {
 			return 2
 		}
 		return 0
@@ -341,7 +286,6 @@ func run(args []string) int {
 }
 func main() {
 	syscall.Umask(0077)
-	initAndroidEnv()
 	// Never put client diagnostics, account names or the terminal QR in KOReader logs.
 	null, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)
 	if err != nil {

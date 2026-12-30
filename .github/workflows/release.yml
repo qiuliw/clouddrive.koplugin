@@ -32,6 +32,9 @@ jobs:
           ./scripts/build-engine.sh linux amd64
           ./scripts/package.sh linux-x86_64
 
+          ./scripts/build-engine.sh android arm64
+          ./scripts/package.sh android-arm64
+
           ./scripts/build-engine.sh linux arm64
           ./scripts/package.sh linux-arm64
 
