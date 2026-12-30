@@ -7,7 +7,9 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"io"
+	"net"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -37,9 +39,62 @@ var providers = map[string]string{".clouddrive-dropbox": "dropbox", ".clouddrive
 func valid(s string) bool {
 	return path.IsAbs(s) && path.Clean(s) == s && !strings.Contains(s, "\\") && strings.IndexFunc(s, unicode.IsControl) < 0
 }
+func isAndroid() bool {
+	if os.Getenv("ANDROID_ROOT") != "" {
+		return true
+	}
+	_, err := os.Stat("/system/build.prop")
+	return err == nil
+}
+
+func initAndroidEnv() {
+	if !isAndroid() {
+		return
+	}
+	if os.Getenv("SSL_CERT_DIR") == "" {
+		var dirs []string
+		for _, dir := range []string{"/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts"} {
+			if st, err := os.Stat(dir); err == nil && st.IsDir() {
+				dirs = append(dirs, dir)
+			}
+		}
+		if len(dirs) > 0 {
+			_ = os.Setenv("SSL_CERT_DIR", strings.Join(dirs, ":"))
+		}
+	}
+	if _, err := os.Stat("/etc/resolv.conf"); err == nil {
+		return
+	}
+	var servers []string
+	for _, prop := range []string{"net.dns1", "net.dns2"} {
+		if out, err := exec.Command("/system/bin/getprop", prop).Output(); err == nil {
+			ip := strings.TrimSpace(string(out))
+			if net.ParseIP(ip) != nil {
+				servers = append(servers, net.JoinHostPort(ip, "53"))
+			}
+		}
+	}
+	servers = append(servers, "223.5.5.5:53", "119.29.29.29:53", "8.8.8.8:53", "1.1.1.1:53")
+	net.DefaultResolver = &net.Resolver{
+		PreferGo: true,
+		Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			d := &net.Dialer{Timeout: 5 * time.Second}
+			var lastErr error
+			for _, addr := range servers {
+				conn, err := d.DialContext(ctx, network, addr)
+				if err == nil {
+					return conn, nil
+				}
+				lastErr = err
+			}
+			return nil, lastErr
+		},
+	}
+}
+
 func regular(s string) bool {
 	st, e := os.Lstat(s)
-	return e == nil && st.Mode().IsRegular() && st.Mode().Perm()&0077 == 0 && st.Size() > 0
+	return e == nil && st.Mode().IsRegular() && (isAndroid() || st.Mode().Perm()&0077 == 0) && st.Size() > 0
 }
 func run(args []string) int {
 	if len(args) < 3 {
@@ -54,7 +109,7 @@ func run(args []string) int {
 		return 2
 	}
 	st, e := os.Lstat(base)
-	if e != nil || !st.IsDir() || st.Mode().Perm()&0077 != 0 {
+	if e != nil || !st.IsDir() || (!isAndroid() && st.Mode().Perm()&0077 != 0) {
 		return 2
 	}
 	profile := filepath.Join(base, "rclone.conf")
@@ -208,6 +263,7 @@ func run(args []string) int {
 }
 func main() {
 	syscall.Umask(0077)
+	initAndroidEnv()
 	null, e := os.OpenFile(os.DevNull, os.O_RDWR, 0)
 	if e != nil {
 		os.Exit(2)

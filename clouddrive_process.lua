@@ -7,11 +7,13 @@ local storage = require("datastorage")
 local uuid = require("random").uuid
 require("ffi/posix_h")
 local C = ffi.C
+local isAndroid = pcall(require, "android")
 local Job = {}
 Job.__index = Job
 local supported = ffi.os == "OSX" or ffi.os == "Linux"
 if supported then
     ffi.cdef[[
+        int chmod(const char *, unsigned int);
         int posix_spawn_file_actions_init(void *);
         int posix_spawn_file_actions_destroy(void *);
         int posix_spawn_file_actions_adddup2(void *, int, int);
@@ -23,6 +25,35 @@ end
 local function exe(page, id)
     local program = id == "baidu" and "clouddrive-pan" or "clouddrive-drives"
     return page.icon_dir:gsub("/icons$","").."/engine/"..program
+end
+local function prepareExe(page, id)
+    local src = exe(page, id)
+    if not isAndroid then return src end
+    local srcAttr = lfs.attributes(src)
+    if not srcAttr or srcAttr.mode ~= "file" then return end
+    local program = id == "baidu" and "clouddrive-pan" or "clouddrive-drives"
+    local dir = lfs.currentdir() .. "/.clouddrive-bin"
+    if lfs.attributes(dir, "mode") ~= "directory" then
+        lfs.mkdir(dir)
+    end
+    local dst = dir .. "/" .. program
+    local dstAttr = lfs.attributes(dst)
+    if not dstAttr or dstAttr.mode ~= "file" or dstAttr.size ~= srcAttr.size
+        or (dstAttr.modification or 0) < (srcAttr.modification or 0) then
+        local tmp = dst .. ".tmp"
+        os.remove(tmp)
+        if ffiUtil.copyFile(src, tmp) then
+            os.remove(tmp)
+            return
+        end
+        C.chmod(tmp, 448) -- 0700
+        if not os.rename(tmp, dst) then
+            os.remove(tmp)
+            return
+        end
+    end
+    C.chmod(dst, 448) -- 0700
+    return dst
 end
 local function root(id)
     return storage:getFullDataDir().."/.clouddrive-"..id
@@ -43,10 +74,18 @@ local function strings(t)
 end
 function Job.start(page, id, action, path, remote)
     if not Job.supported(page,id) then return end
+    local bin = prepareExe(page, id)
+    if not bin then return end
     local base, token = root(id), uuid()
-    local argv = {exe(page,id),action,base,token,path,remote}
-    local env = {"HOME="..(os.getenv("HOME") or base),"PATH=/usr/bin:/bin:/usr/sbin:/sbin","LANG=zh_CN.UTF-8",
+    local argv = {bin,action,base,token,path,remote}
+    local env = {"HOME="..(os.getenv("HOME") or base),
+                 "PATH="..(isAndroid and "/system/bin:/system/xbin:/usr/bin:/bin" or "/usr/bin:/bin:/usr/sbin:/sbin"),
+                 "LANG=zh_CN.UTF-8",
                  "RCLONE_CONFIG="..base.."/rclone.conf"}
+    if isAndroid then
+        table.insert(env, "ANDROID_ROOT="..(os.getenv("ANDROID_ROOT") or "/system"))
+        table.insert(env, "SSL_CERT_DIR=/apex/com.android.conscrypt/cacerts:/system/etc/security/cacerts")
+    end
     local pid = ffi.new("int[1]")
     local status, writer
     local args,environment=strings(argv),strings(env)
